@@ -1,15 +1,29 @@
-# Flock Together
+<h1 align="center">Flock Together</h1>
 
-[![Live demo](https://img.shields.io/website?url=https%3A%2F%2Fhugoassisj.github.io%2Fflock-together%2F&label=live%20demo&up_message=online&up_color=4f46e5&style=flat-square)](https://hugoassisj.github.io/flock-together/)
-[![CI](https://img.shields.io/github/actions/workflow/status/hugoassisj/flock-together/ci.yml?branch=master&label=tests&logo=githubactions&logoColor=white&style=flat-square)](https://github.com/hugoassisj/flock-together/actions/workflows/ci.yml)
-[![p5.js version](https://img.shields.io/github/package-json/dependency-version/hugoassisj/flock-together/p5?label=p5.js&logo=p5dotjs&logoColor=white&color=ed225d&style=flat-square)](https://p5js.org)
-[![License](https://img.shields.io/github/license/hugoassisj/flock-together?color=04844d&style=flat-square)](LICENSE)
+<p align="center">
+  Watch hundreds of birds find each other, form flocks, split up and merge again.<br>
+  No bird leads: each one follows three simple rules about the neighbors it can see.
+</p>
 
-Watch hundreds of birds find each other, form flocks, split up and merge again. No bird leads: each one follows three simple rules about the neighbors it can see.
+<p align="center">
+  <a href="https://github.com/hugoassisj/flock-together/actions/workflows/ci.yml"><img src="https://github.com/hugoassisj/flock-together/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://hugoassisj.github.io/flock-together/"><img src="https://img.shields.io/badge/demo-live-4f46e5" alt="live demo"></a>
+  <a href="https://p5js.org"><img src="https://img.shields.io/badge/p5.js-2.4-ed225d?logo=p5dotjs&logoColor=white" alt="p5.js 2.4"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea44f" alt="MIT license"></a>
+  <a href="https://biomejs.dev"><img src="https://img.shields.io/badge/lint-Biome-60a5fa?logo=biome&logoColor=white" alt="linted with Biome"></a>
+</p>
 
-**[Open it in your browser](https://hugoassisj.github.io/flock-together/)**, on a computer or a phone.
+<p align="center">
+  <a href="https://hugoassisj.github.io/flock-together/"><b>Open the app</b></a> ·
+  <a href="#play-with-it">Play with it</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="results/README.md">Results</a>
+</p>
 
-![Flocks of different colors bend around an obstacle and circle a goal](docs/boids.gif)
+<p align="center">
+  <img src="docs/boids.gif" width="80%" alt="Flocks of different colors bend around an obstacle and circle a goal">
+</p>
 
 ## Play with it
 
@@ -23,11 +37,15 @@ The three rules are sliders, so you can find out what each one does by breaking 
 
 Reset settings brings everything back. `Space` pauses, and `A`, `W` and `Q` switch between placing boids, goals and obstacles.
 
-![The dark theme, with the controls, a goal, an obstacle and the view of a single boid](docs/app-dark.png)
+<p align="center">
+  <img src="docs/app-dark.png" width="80%" alt="The dark theme, with the controls, a goal, an obstacle and the view of a single boid">
+</p>
 
 Under Overlays you can follow a single boid and see how far each rule reaches, or see the grid that helps every boid find its neighbors quickly. There is a light theme too.
 
-![The light theme, with the grid that divides the space](docs/app-light.png)
+<p align="center">
+  <img src="docs/app-light.png" width="80%" alt="The light theme, with the grid that divides the space">
+</p>
 
 ## How it works
 
@@ -39,7 +57,7 @@ Comparing every boid with every other gets slow quickly. A quadtree splits crowd
 
 The [results](results/README.md) have the measurements behind these numbers, including what happens when each rule is removed.
 
-## Run it yourself
+## Quick start
 
 You need [Node.js](https://nodejs.org) 22.12 or newer.
 
