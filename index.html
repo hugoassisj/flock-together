@@ -1,699 +1,292 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Boids Simulation - Flocking Behavior</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flock Together: an interactive flocking simulation</title>
     <meta
       name="description"
-      content="Interactive implementation of Craig Reynolds' Boids algorithm demonstrating emergent flocking behavior"
+      content="Three local rules turn a crowd of boids into a flock. Change the rules, place goals and obstacles, and watch the flock respond."
     />
     <link
       rel="icon"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🐦</text></svg>"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%236366f1' d='m3 11 19-9-9 19-2-8z'/></svg>"
     />
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-      html,
-      body {
-        padding: 0;
-        margin: 0;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-          "Helvetica Neue", Arial, sans-serif;
-      }
-      canvas {
-        display: block;
-        position: fixed;
-        top: 0;
-        left: 0;
-      }
+    <script>
+      const readSavedTheme = () => {
+        try {
+          return localStorage.getItem("theme");
+        } catch {
+          return null;
+        }
+      };
 
-      /* Main UI Container */
-      #ui {
-        position: fixed;
-        left: 16px;
-        top: 16px;
-        z-index: 9999;
-        color: #f0f0f0;
-        background: rgba(20, 20, 25, 0.85);
-        border-radius: 12px;
-        backdrop-filter: blur(12px);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        width: 340px;
-        max-height: 90vh;
-        display: flex;
-        flex-direction: column-reverse;
-        overflow: hidden;
-      }
+      const systemTheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = readSavedTheme() ?? systemTheme;
 
-      /* Header */
-      #ui-header {
-        padding: 16px 20px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        background: rgba(255, 255, 255, 0.03);
-        cursor: pointer;
-        user-select: none;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex-shrink: 0;
-        min-height: 58px;
-        box-sizing: border-box;
-      }
-      #ui-header:hover {
-        background: rgba(255, 255, 255, 0.05);
-      }
-      #ui-header h1 {
-        margin: 0;
-        font-size: 16px;
-        font-weight: 600;
-        line-height: 1.4;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex: 0 0 auto;
-      }
-      #ui-header h1 i {
-        font-size: 18px;
-        line-height: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      #header-controls {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-left: auto;
-        height: 26px;
-      }
-      #header-play-pause {
-        display: none;
-        padding: 6px 10px;
-        font-size: 14px;
-        background: rgba(76, 175, 80, 0.2);
-        border: 1px solid rgba(76, 175, 80, 0.4);
-        border-radius: 6px;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        line-height: 1;
-        height: 26px;
-        width: 26px;
-        box-sizing: border-box;
-      }
-      #header-play-pause:hover {
-        background: rgba(76, 175, 80, 0.3);
-        border-color: rgba(76, 175, 80, 0.5);
-        transform: scale(1.05);
-      }
-      #header-play-pause.paused {
-        background: rgba(255, 193, 7, 0.2);
-        border-color: rgba(255, 193, 7, 0.4);
-      }
-      #header-play-pause.paused:hover {
-        background: rgba(255, 193, 7, 0.3);
-        border-color: rgba(255, 193, 7, 0.5);
-      }
-      #header-play-pause i {
-        font-size: 14px;
-        line-height: 1;
-      }
-      #ui-content.collapsed ~ #ui-header #header-play-pause {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      #collapse-icon {
-        font-size: 20px;
-        opacity: 0.7;
-        transition: transform 0.3s ease, opacity 0.3s ease;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 20px;
-        height: 26px;
-        line-height: 1;
-      }
-      #ui-header:hover #collapse-icon {
-        opacity: 1;
-      }
-      #collapse-icon.collapsed {
-        transform: rotate(-90deg);
-      }
+      const showLoadError = () => {
+        const status = document.getElementById("status");
+        status.textContent =
+          "The simulation could not start. Reload the page, or run npm run dev if you opened the file directly.";
+        status.classList.add("error");
+        status.hidden = false;
+      };
 
-      /* Section styling */
-      .ui-section {
-        padding: 18px 20px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      }
-      .ui-section:last-child {
-        border-bottom: none;
-      }
-      .ui-section-title {
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        opacity: 0.5;
-        margin: 0 0 14px 0;
-      }
-
-      /* Collapsible Content */
-      #ui-content {
-        max-height: calc(90vh - 60px);
-        overflow-y: auto;
-        overflow-x: hidden;
-        transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-          opacity 0.3s ease;
-        opacity: 1;
-      }
-      #ui-content.collapsed {
-        max-height: 0;
-        opacity: 0;
-        overflow: hidden;
-      }
-
-      /* Simulation Controls - Prominent */
-      #sim-controls {
-        display: flex;
-        gap: 10px;
-      }
-      #sim-controls button {
-        flex: 1;
-        padding: 11px 14px;
-        font-size: 13px;
-        font-weight: 500;
-      }
-
-      /* Button Styles */
-      button {
-        background: rgba(255, 255, 255, 0.08);
-        color: #f0f0f0;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        padding: 9px 14px;
-        border-radius: 8px;
-        cursor: pointer;
-        font-size: 12px;
-        font-weight: 500;
-        transition: all 0.2s ease;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 7px;
-        white-space: nowrap;
-        line-height: 1.2;
-      }
-      button:hover {
-        background: rgba(255, 255, 255, 0.14);
-        border-color: rgba(255, 255, 255, 0.2);
-        transform: translateY(-1px);
-      }
-      button:active {
-        transform: translateY(0);
-      }
-      button i {
-        font-size: 13px;
-        line-height: 1;
-      }
-
-      /* Primary button (populate) */
-      button.btn-primary {
-        background: rgba(76, 175, 80, 0.2);
-        border-color: rgba(76, 175, 80, 0.4);
-        color: #4caf50;
-      }
-      button.btn-primary:hover {
-        background: rgba(76, 175, 80, 0.3);
-        border-color: rgba(76, 175, 80, 0.5);
-      }
-
-      /* Danger buttons */
-      button.btn-danger {
-        background: rgba(244, 67, 54, 0.15);
-        border-color: rgba(244, 67, 54, 0.3);
-        color: #f44336;
-      }
-      button.btn-danger:hover {
-        background: rgba(244, 67, 54, 0.25);
-        border-color: rgba(244, 67, 54, 0.4);
-      }
-
-      /* Slider Controls */
-      .slider-control {
-        margin-bottom: 16px;
-      }
-      .slider-control:last-child {
-        margin-bottom: 0;
-      }
-      .slider-label {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        margin-bottom: 8px;
-        font-size: 12px;
-        line-height: 1.3;
-      }
-      .slider-label span:first-child {
-        opacity: 0.85;
-      }
-      .slider-label .value {
-        color: #4caf50;
-        font-weight: 600;
-        font-family: "SF Mono", Monaco, monospace;
-        font-size: 12px;
-      }
-      input[type="range"] {
-        width: 100%;
-        height: 6px;
-        background: rgba(255, 255, 255, 0.1);
-        border-radius: 3px;
-        outline: none;
-        cursor: pointer;
-        -webkit-appearance: none;
-        appearance: none;
-      }
-      input[type="range"]::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        appearance: none;
-        width: 16px;
-        height: 16px;
-        background: #4caf50;
-        border-radius: 50%;
-        cursor: pointer;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-        transition: all 0.2s ease;
-      }
-      input[type="range"]::-webkit-slider-thumb:hover {
-        transform: scale(1.1);
-        box-shadow: 0 2px 8px rgba(76, 175, 80, 0.5);
-      }
-      input[type="range"]::-moz-range-thumb {
-        width: 16px;
-        height: 16px;
-        background: #4caf50;
-        border: none;
-        border-radius: 50%;
-        cursor: pointer;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-      }
-
-      /* Button Groups */
-      .button-group {
-        display: flex;
-        gap: 10px;
-        margin-top: 14px;
-      }
-      .button-group button {
-        flex: 1;
-        font-size: 11px;
-        padding: 9px 12px;
-      }
-
-      /* Advanced Settings Toggle */
-      .settings-toggle {
-        width: 100%;
-        justify-content: center;
-        background: rgba(255, 255, 255, 0.04);
-        border-color: rgba(255, 255, 255, 0.08);
-        margin-top: 14px;
-        padding: 10px 14px;
-      }
-      .settings-toggle:hover {
-        background: rgba(255, 255, 255, 0.08);
-      }
-
-      /* Advanced Controls Panel */
-      #advanced-controls {
-        max-height: 0;
-        overflow: hidden;
-        opacity: 0;
-        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-      #advanced-controls.visible {
-        max-height: 1000px;
-        opacity: 1;
-      }
-      .advanced-section {
-        padding: 18px 20px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      }
-      .advanced-section h3 {
-        margin: 0 0 14px 0;
-        font-size: 12px;
-        font-weight: 600;
-        opacity: 0.7;
-        text-transform: uppercase;
-        letter-spacing: 0.8px;
-        line-height: 1.3;
-      }
-      .control-row {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 16px;
-        margin-bottom: 14px;
-      }
-      .control-row:last-child {
-        margin-bottom: 0;
-      }
-      .control-row.triple {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 12px;
-      }
-
-      /* Checkbox */
-      .checkbox-control {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        cursor: pointer;
-        padding: 7px 0;
-      }
-      .checkbox-control input[type="checkbox"] {
-        width: 16px;
-        height: 16px;
-        cursor: pointer;
-        accent-color: #4caf50;
-        flex-shrink: 0;
-      }
-      .checkbox-control label {
-        font-size: 12px;
-        opacity: 0.85;
-        cursor: pointer;
-        line-height: 1.4;
-      }
-
-      /* Hints */
-      .hint {
-        font-size: 12px;
-        opacity: 0.6;
-        line-height: 1.6;
-        padding: 16px 20px;
-        background: rgba(255, 255, 255, 0.02);
-        border-top: 1px solid rgba(255, 255, 255, 0.05);
-      }
-      .hint strong {
-        opacity: 1;
-        font-weight: 600;
-      }
-
-      /* Scrollbar */
-      #ui::-webkit-scrollbar,
-      #ui-content::-webkit-scrollbar {
-        width: 6px;
-      }
-      #ui::-webkit-scrollbar-track,
-      #ui-content::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.02);
-      }
-      #ui::-webkit-scrollbar-thumb,
-      #ui-content::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 3px;
-      }
-      #ui::-webkit-scrollbar-thumb:hover,
-      #ui-content::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.3);
-      }
-    </style>
-    <link
-      rel="stylesheet"
-      href="https://cdn-uicons.flaticon.com/2.6.0/uicons-solid-rounded/css/uicons-solid-rounded.css"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css"
-    />
-
-    <!-- p5.js Library -->
-    <script src="https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/p5.min.js"></script>
-
-    <!-- Application Entry Point (ES6 Modules) -->
-    <script type="module" src="src/main.js"></script>
+      addEventListener("error", showLoadError);
+      addEventListener("unhandledrejection", showLoadError);
+    </script>
+    <link rel="stylesheet" href="./src/style.css" />
+    <script type="module" src="./src/main.js" onerror="showLoadError()"></script>
   </head>
 
   <body>
-    <div id="ui">
-      <!-- Collapsible Content -->
-      <div id="ui-content">
-        <!-- Simulation Controls -->
-        <div class="ui-section">
-          <h2 class="ui-section-title">Simulation</h2>
-          <div id="sim-controls">
-            <button id="btn-toggle">
-              <i class="fi fi-rr-pause"></i> Pause
-            </button>
-            <button id="btn-clear" class="btn-danger">
-              <i class="fi fi-rr-trash"></i> Clear All
-            </button>
-          </div>
-        </div>
+    <main id="stage"></main>
 
-        <!-- Spawn Controls -->
-        <div class="ui-section">
-          <h2 class="ui-section-title">Spawn Agents</h2>
-          <div class="slider-control">
-            <div class="slider-label">
-              <span>Count</span>
-              <span class="value" id="agent-count-display">100</span>
-            </div>
-            <input
-              type="range"
-              id="agent-count-slider"
-              min="1"
-              max="500"
-              value="100"
-            />
+    <p id="status" class="card" role="status">Loading the simulation…</p>
+
+    <section id="stats" class="card" aria-label="Live statistics">
+      <dl>
+        <div>
+          <dt>Boids</dt>
+          <dd data-stat="count">–</dd>
+        </div>
+        <div class="series flocks">
+          <dt>Flocks</dt>
+          <dd data-stat="flocks">–</dd>
+        </div>
+        <div class="series sync">
+          <dt>In sync</dt>
+          <dd data-stat="sync">–</dd>
+        </div>
+        <div>
+          <dt>FPS</dt>
+          <dd data-stat="fps">–</dd>
+        </div>
+      </dl>
+      <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+        <polyline class="flocks" vector-effect="non-scaling-stroke" />
+        <polyline class="sync" vector-effect="non-scaling-stroke" />
+      </svg>
+      <p class="caption">
+        Last 30 seconds
+        <info-hint
+          data-about="The chart"
+          data-text="Flocks counts the groups of at least 5 boids flying close together. In sync is 100% when every boid on screen flies the same way. Each line has its own scale."
+        ></info-hint>
+      </p>
+    </section>
+
+    <aside id="panel" class="card" aria-label="Controls">
+      <header>
+        <i data-lucide="bird"></i>
+        <h1>Flock Together</h1>
+        <button id="pause" class="icon primary" type="button" aria-label="Pause" title="Pause (Space)">
+          <i data-lucide="pause"></i>
+          <i data-lucide="play"></i>
+        </button>
+        <button id="theme" class="icon" type="button" aria-label="Switch theme" title="Switch theme">
+          <i data-lucide="sun"></i>
+          <i data-lucide="moon"></i>
+        </button>
+        <button
+          id="collapse"
+          class="icon"
+          type="button"
+          aria-label="Controls"
+          aria-expanded="true"
+          aria-controls="controls"
+          title="Show or hide the controls"
+        >
+          <i data-lucide="chevron-down"></i>
+        </button>
+      </header>
+
+      <div id="controls">
+        <section id="tools">
+          <div class="title">
+            <h2 id="tools-title">Place on canvas</h2>
+            <info-hint
+              data-about="Placing"
+              data-text="Click an empty spot to place the selected item. Click a goal or an obstacle to remove it."
+            ></info-hint>
           </div>
-          <button
-            id="btn-populate"
-            class="btn-primary"
-            style="width: 100%; margin-top: 12px"
-          >
-            <i class="fi fi-rr-add"></i> Populate
+          <div class="segmented" role="radiogroup" aria-labelledby="tools-title">
+            <label title="Boid (A)">
+              <input type="radio" name="tool" value="agent" checked />
+              <i data-lucide="navigation"></i>Boid
+            </label>
+            <label title="Goal (W): attracts boids">
+              <input type="radio" name="tool" value="goal" />
+              <i data-lucide="target"></i>Goal
+            </label>
+            <label title="Obstacle (Q): repels boids">
+              <input type="radio" name="tool" value="obstacle" />
+              <i data-lucide="octagon-x"></i>Obstacle
+            </label>
+          </div>
+          <slider-field
+            id="strength"
+            data-label="Strength"
+            data-hint="How hard the goal pulls or the obstacle pushes. Only boids inside the colored circle feel it."
+            data-min="10"
+            data-max="100"
+            data-value="50"
+          ></slider-field>
+          <button id="place" class="outline" type="button">
+            <i data-lucide="crosshair"></i>Place at center
           </button>
-        </div>
+          <ul id="fields" aria-label="Placed goals and obstacles"></ul>
+        </section>
 
-        <!-- Force Controls -->
-        <div class="ui-section">
-          <h2 class="ui-section-title">Force Fields</h2>
-          <div class="slider-control">
-            <div class="slider-label">
-              <span>Power</span>
-              <span class="value" id="force-strength-display">50</span>
-            </div>
-            <input
-              type="range"
-              id="force-strength-slider"
-              min="10"
-              max="200"
-              value="50"
-            />
+        <section>
+          <div class="title">
+            <h2>Flock</h2>
+            <info-hint
+              data-about="The flock"
+              data-text="Each flock has its own color. When two flocks meet, the larger one's color spreads through the other. A part that breaks away soon takes a new color. Gray boids have not joined a flock yet."
+            ></info-hint>
           </div>
-          <div class="button-group">
-            <button id="btn-clear-obstacles" class="btn-danger">
-              <i class="fi fi-rr-cross-circle"></i> Clear Obstacles
-            </button>
-            <button id="btn-clear-goals" class="btn-danger">
-              <i class="fi fi-rr-bullseye"></i> Clear Goals
-            </button>
-          </div>
-        </div>
-
-        <!-- Advanced Settings Toggle -->
-        <div class="ui-section" style="padding-bottom: 12px; padding-top: 0px">
-          <button id="btn-settings" class="settings-toggle">
-            <i class="fi fi-rr-settings"></i> Advanced Settings
+          <slider-field
+            id="count"
+            data-label="Boids to add"
+            data-min="10"
+            data-max="500"
+            data-step="10"
+            data-value="100"
+          ></slider-field>
+          <button id="populate" class="secondary" type="button">
+            <i data-lucide="plus"></i>Add boids
           </button>
-        </div>
+        </section>
 
-        <!-- Advanced Controls -->
-        <div id="advanced-controls">
-          <div class="advanced-section">
-            <h3>Flocking Behavior</h3>
-
-            <div class="control-row">
-              <div class="slider-control">
-                <div class="slider-label">
-                  <span>Max Speed</span>
-                  <span class="value" id="velocity-display">-</span>
-                </div>
-                <input
-                  type="range"
-                  id="velocity-slider"
-                  min="0"
-                  max="15"
-                  step="0.01"
-                />
-              </div>
-              <div class="slider-control">
-                <div class="slider-label">
-                  <span>Max Steering Force</span>
-                  <span class="value" id="force-display">-</span>
-                </div>
-                <input
-                  type="range"
-                  id="force-slider"
-                  min="0"
-                  max="5"
-                  step="0.01"
-                />
-              </div>
-            </div>
-
-            <div class="control-row triple">
-              <div class="slider-control">
-                <div class="slider-label">
-                  <span>Alignment</span>
-                  <span class="value" id="alignment-weight-display">-</span>
-                </div>
-                <input
-                  type="range"
-                  id="alignment-weight-slider"
-                  min="0"
-                  max="2"
-                  step="0.01"
-                />
-              </div>
-              <div class="slider-control">
-                <div class="slider-label">
-                  <span>Cohesion</span>
-                  <span class="value" id="cohesion-weight-display">-</span>
-                </div>
-                <input
-                  type="range"
-                  id="cohesion-weight-slider"
-                  min="0"
-                  max="2"
-                  step="0.01"
-                />
-              </div>
-              <div class="slider-control">
-                <div class="slider-label">
-                  <span>Separation</span>
-                  <span class="value" id="separation-weight-display">-</span>
-                </div>
-                <input
-                  type="range"
-                  id="separation-weight-slider"
-                  min="0"
-                  max="5"
-                  step="0.01"
-                />
-              </div>
-            </div>
+        <section>
+          <div class="title">
+            <h2>Rules</h2>
+            <info-hint
+              data-about="The rules"
+              data-text="Each boid follows only these three rules, using the neighbors it can see. Nothing steers the flock as a whole."
+            ></info-hint>
           </div>
+          <slider-field
+            data-setting="ALIGNMENT_WEIGHT"
+            data-rule="alignment"
+            data-label="Alignment"
+            data-hint="Turn to fly in the same direction as the neighbors."
+            data-min="0"
+            data-max="2"
+            data-step="0.05"
+          ></slider-field>
+          <slider-field
+            data-setting="COHESION_WEIGHT"
+            data-rule="cohesion"
+            data-label="Cohesion"
+            data-hint="Move towards the middle of the neighbors."
+            data-min="0"
+            data-max="2"
+            data-step="0.05"
+          ></slider-field>
+          <slider-field
+            data-setting="SEPARATION_WEIGHT"
+            data-rule="separation"
+            data-label="Separation"
+            data-hint="Move away from neighbors that are too close. The smaller the gap between two bodies, the harder the push."
+            data-min="0"
+            data-max="10"
+            data-step="0.05"
+          ></slider-field>
+        </section>
 
-          <div class="advanced-section">
-            <h3>Vision & Perception</h3>
-
-            <div class="slider-control" style="margin-bottom: 18px">
-              <div class="slider-label">
-                <span>Field of View</span>
-                <span class="value" id="field-of-view-display">-</span>
-              </div>
-              <input
-                type="range"
-                id="field-of-view-slider"
-                min="30"
-                max="360"
-                step="5"
-              />
-            </div>
-
-            <div class="control-row triple">
-              <div class="slider-control">
-                <div class="slider-label">
-                  <span>Alignment Range</span>
-                  <span class="value" id="radius-a-display">-</span>
-                </div>
-                <input
-                  type="range"
-                  id="radius-a-slider"
-                  min="0"
-                  max="400"
-                  step="1"
-                />
-              </div>
-              <div class="slider-control">
-                <div class="slider-label">
-                  <span>Cohesion Range</span>
-                  <span class="value" id="radius-c-display">-</span>
-                </div>
-                <input
-                  type="range"
-                  id="radius-c-slider"
-                  min="0"
-                  max="400"
-                  step="1"
-                />
-              </div>
-              <div class="slider-control">
-                <div class="slider-label">
-                  <span>Separation Range</span>
-                  <span class="value" id="radius-s-display">-</span>
-                </div>
-                <input
-                  type="range"
-                  id="radius-s-slider"
-                  min="0"
-                  max="400"
-                  step="1"
-                />
-              </div>
-            </div>
+        <details>
+          <summary>
+            <i data-lucide="layers"></i>Overlays<i data-lucide="chevron-down"></i>
+          </summary>
+          <div class="switch">
+            <label for="show-perception">What one boid sees</label>
+            <info-hint
+              data-about="What one boid sees"
+              data-text="Follows one boid. The colored areas are the range of each rule, and the lines lead to every neighbor it sees."
+            ></info-hint>
+            <input id="show-perception" type="checkbox" />
           </div>
-
-          <div class="advanced-section" style="border-bottom: none">
-            <h3>Debug Visualizations</h3>
-            <div class="checkbox-control">
-              <input type="checkbox" id="show-alignment-cone" />
-              <label for="show-alignment-cone"
-                >Show Alignment Cone (Blue)</label
-              >
-            </div>
-            <div class="checkbox-control">
-              <input type="checkbox" id="show-cohesion-cone" />
-              <label for="show-cohesion-cone">Show Cohesion Cone (Green)</label>
-            </div>
-            <div class="checkbox-control">
-              <input type="checkbox" id="show-separation-cone" />
-              <label for="show-separation-cone"
-                >Show Separation Cone (Red)</label
-              >
-            </div>
-            <div class="checkbox-control">
-              <input type="checkbox" id="show-quadtree-checkbox" />
-              <label for="show-quadtree-checkbox">Show Quadtree Grid</label>
-            </div>
+          <div class="switch">
+            <label for="show-quadtree">Quadtree</label>
+            <info-hint
+              data-about="Quadtree"
+              data-text="Crowded areas are split until no cell holds more than 8 boids. A boid then checks only the cells around it instead of every other boid."
+            ></info-hint>
+            <input id="show-quadtree" type="checkbox" />
           </div>
-        </div>
+        </details>
 
-        <!-- Keyboard Hints -->
-        <div class="hint">
-          <strong>Click</strong> to spawn • <strong>Keys:</strong> A (agent) • Q
-          (obstacle) • W (goal) • SPACE (pause) •
-          <strong>Right-click</strong> to delete
-        </div>
+        <details>
+          <summary>
+            <i data-lucide="sliders-horizontal"></i>Advanced<i data-lucide="chevron-down"></i>
+          </summary>
+          <slider-field
+            data-setting="MAX_VELOCITY"
+            data-label="Top speed"
+            data-min="1"
+            data-max="10"
+            data-step="0.5"
+          ></slider-field>
+          <slider-field
+            data-setting="MAX_FORCE"
+            data-label="Agility"
+            data-hint="How sharply a boid can change course."
+            data-min="0"
+            data-max="0.5"
+            data-step="0.01"
+          ></slider-field>
+          <slider-field
+            data-setting="FIELD_OF_VIEW"
+            data-label="Field of view"
+            data-hint="How wide a boid can see. At 180° it misses everything behind it."
+            data-unit="°"
+            data-min="30"
+            data-max="360"
+            data-step="5"
+          ></slider-field>
+          <slider-field
+            data-setting="ALIGNMENT_RADIUS"
+            data-rule="alignment"
+            data-label="Alignment range"
+            data-hint="How far away a neighbor can be and still count for alignment."
+            data-unit=" px"
+            data-min="0"
+            data-max="150"
+            data-step="1"
+          ></slider-field>
+          <slider-field
+            data-setting="COHESION_RADIUS"
+            data-rule="cohesion"
+            data-label="Cohesion range"
+            data-hint="How far away a neighbor can be and still count for cohesion."
+            data-unit=" px"
+            data-min="0"
+            data-max="150"
+            data-step="1"
+          ></slider-field>
+          <slider-field
+            data-setting="SEPARATION_RADIUS"
+            data-rule="separation"
+            data-label="Separation range"
+            data-hint="How close a neighbor must be to push the boid away."
+            data-unit=" px"
+            data-min="15"
+            data-max="150"
+            data-step="1"
+          ></slider-field>
+        </details>
       </div>
-      <!-- End ui-content -->
 
-      <!-- Header (must be after content for CSS sibling selector) -->
-      <div id="ui-header">
-        <h1><i class="fi fi-sr-birds"></i> Boids Simulation</h1>
-        <div id="header-controls">
-          <button id="header-play-pause" title="Play/Pause">
-            <i class="fi fi-rr-pause"></i>
-          </button>
-          <i id="collapse-icon" class="fi fi-rr-angle-down"></i>
-        </div>
-      </div>
-    </div>
+      <footer>
+        <button id="reset" class="outline" type="button" title="Restore the default rules and advanced settings">
+          <i data-lucide="rotate-ccw"></i>Reset settings
+        </button>
+        <button id="clear" class="destructive" type="button" title="Remove every boid, goal and obstacle">
+          <i data-lucide="trash-2"></i>Clear canvas
+        </button>
+      </footer>
+    </aside>
   </body>
 </html>
