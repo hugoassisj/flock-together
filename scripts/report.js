@@ -1,17 +1,17 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
-const README = new URL("../README.md", import.meta.url);
+const REPORT = new URL("../results/README.md", import.meta.url);
 const resultsFile = (name) => new URL(`../results/${name}.json`, import.meta.url);
 
-export const readReadme = () => readFileSync(README, "utf8");
+export const readReport = () => readFileSync(REPORT, "utf8");
 export const readResults = (name) => JSON.parse(readFileSync(resultsFile(name), "utf8"));
 
 export function publish(name, results, table) {
   writeFileSync(resultsFile(name), `${JSON.stringify(results, null, 2)}\n`);
   const block = new RegExp(`(<!-- ${name}:start -->\n)[^]*(<!-- ${name}:end -->)`);
   writeFileSync(
-    README,
-    readReadme().replace(block, (_, start, end) => `${start}${table}\n${end}`),
+    REPORT,
+    readReport().replace(block, (_, start, end) => `${start}${table}\n${end}`),
   );
   console.log(table);
 }

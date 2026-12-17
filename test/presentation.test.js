@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { benchmarkTable } from "../scripts/benchmark.js";
 import { fieldsTable, rulesTable } from "../scripts/experiment.js";
-import { readReadme, readResults } from "../scripts/report.js";
+import { readReport, readResults } from "../scripts/report.js";
 import { THEMES } from "../src/config/SimulationConfig.js";
 
 const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
@@ -50,9 +50,9 @@ for (const [theme, colors] of Object.entries(THEMES)) {
   });
 }
 
-test("the README shows the saved results", () => {
-  const readme = readReadme();
-  assert.ok(readme.includes(rulesTable(readResults("rules"))));
-  assert.ok(readme.includes(fieldsTable(readResults("fields"))));
-  assert.ok(readme.includes(benchmarkTable(readResults("benchmark"))));
+test("the results page shows the saved results", () => {
+  const report = readReport();
+  assert.ok(report.includes(rulesTable(readResults("rules"))));
+  assert.ok(report.includes(fieldsTable(readResults("fields"))));
+  assert.ok(report.includes(benchmarkTable(readResults("benchmark"))));
 });
