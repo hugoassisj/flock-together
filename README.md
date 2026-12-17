@@ -1,5 +1,10 @@
 # Flock Together
 
+[![Live demo](https://img.shields.io/website?url=https%3A%2F%2Fhugoassisj.github.io%2Fflock-together%2F&label=live%20demo&up_message=online&up_color=4f46e5&style=flat-square)](https://hugoassisj.github.io/flock-together/)
+[![CI](https://img.shields.io/github/actions/workflow/status/hugoassisj/flock-together/ci.yml?branch=master&label=tests&logo=githubactions&logoColor=white&style=flat-square)](https://github.com/hugoassisj/flock-together/actions/workflows/ci.yml)
+[![p5.js version](https://img.shields.io/github/package-json/dependency-version/hugoassisj/flock-together/p5?label=p5.js&logo=p5dotjs&logoColor=white&color=ed225d&style=flat-square)](https://p5js.org)
+[![License](https://img.shields.io/github/license/hugoassisj/flock-together?color=04844d&style=flat-square)](LICENSE)
+
 Watch hundreds of birds find each other, form flocks, split up and merge again. No bird leads: each one follows three simple rules about the neighbors it can see.
 
 **[Open it in your browser](https://hugoassisj.github.io/flock-together/)**, on a computer or a phone.
@@ -48,8 +53,6 @@ npm run dev
 Then open the address it prints, usually <http://localhost:5173>.
 
 ## Work on the code
-
-[![CI](https://github.com/hugoassisj/flock-together/actions/workflows/ci.yml/badge.svg)](https://github.com/hugoassisj/flock-together/actions/workflows/ci.yml)
 
 The simulation in `src/controllers`, `src/entities` and `src/spatial` does not depend on p5.js or the page. `src/rendering` draws it and `src/ui` holds the controls, so the tests and experiments run the same simulation as the app. Default values and colors are in `src/config`.
 
