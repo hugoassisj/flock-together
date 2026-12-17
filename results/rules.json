@@ -1,0 +1,90 @@
+{
+  "All three rules": {
+    "flocks": {
+      "mean": 23.15733333333333,
+      "difference": 0,
+      "margin": 0
+    },
+    "orderWithin": {
+      "mean": 0.8676089004408544,
+      "difference": 0,
+      "margin": 0
+    },
+    "orderOverall": {
+      "mean": 0.6067685201943662,
+      "difference": 0,
+      "margin": 0
+    },
+    "touching": {
+      "mean": 3.2478431372549017,
+      "difference": 0,
+      "margin": 0
+    }
+  },
+  "Without alignment": {
+    "flocks": {
+      "mean": 39.69666666666667,
+      "difference": 16.539333333333335,
+      "margin": 1.6273013155654068
+    },
+    "orderWithin": {
+      "mean": 0.413666789631417,
+      "difference": -0.4539421108094373,
+      "margin": 0.021619787012805335
+    },
+    "orderOverall": {
+      "mean": 0.04486489771150322,
+      "difference": -0.5619036224828631,
+      "margin": 0.08106410746611475
+    },
+    "touching": {
+      "mean": 8.045960784313726,
+      "difference": 4.798117647058825,
+      "margin": 0.6948035684356721
+    }
+  },
+  "Without cohesion": {
+    "flocks": {
+      "mean": 29.44333333333334,
+      "difference": 6.286,
+      "margin": 3.5265740504458853
+    },
+    "orderWithin": {
+      "mean": 0.9843038560183601,
+      "difference": 0.1166949555775057,
+      "margin": 0.024946633520993116
+    },
+    "orderOverall": {
+      "mean": 0.8934003655321284,
+      "difference": 0.28663184533776215,
+      "margin": 0.11614228512535804
+    },
+    "touching": {
+      "mean": 0.21498039215686265,
+      "difference": -3.0328627450980394,
+      "margin": 0.6729622900872575
+    }
+  },
+  "Without separation": {
+    "flocks": {
+      "mean": 30.97733333333333,
+      "difference": 7.820000000000001,
+      "margin": 2.789868381592188
+    },
+    "orderWithin": {
+      "mean": 0.9897726216537289,
+      "difference": 0.12216372121287472,
+      "margin": 0.02134884499138511
+    },
+    "orderOverall": {
+      "mean": 0.3067245058130908,
+      "difference": -0.3000440143812754,
+      "margin": 0.11384682283953237
+    },
+    "touching": {
+      "mean": 99.60478431372552,
+      "difference": 96.3569411764706,
+      "margin": 0.6592933732042245
+    }
+  }
+}

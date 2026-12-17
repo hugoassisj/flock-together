@@ -6,7 +6,7 @@ import { markdownTable, publish } from "./report.js";
 import { seededRandom } from "./seededRandom.js";
 
 const WORLD = { width: 1400, height: 800 };
-const FLOCK_SIZES = [250, 500, 1000, 2000];
+const FLOCK_SIZES = [500, 1000, 2000, 5000];
 const RUNS = 10;
 const WARM_UP_STEPS = 100;
 const TIMED_STEPS = 50;
@@ -16,7 +16,7 @@ class AllPairsSimulation extends SimulationController {
     return {
       insert: () => true,
       query: (center, radius) =>
-        this.flock.filter(({ position }) => squaredDistance(position, center) <= radius ** 2),
+        this.agents.filter(({ position }) => squaredDistance(position, center) <= radius ** 2),
     };
   }
 }

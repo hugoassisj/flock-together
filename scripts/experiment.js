@@ -1,13 +1,14 @@
 import { pathToFileURL } from "node:url";
+import { BODY_LENGTH } from "../src/config/SimulationConfig.js";
 import { SimulationController } from "../src/controllers/SimulationController.js";
-import { polarization } from "../src/utils/metrics.js";
+import { findFlocks, polarization } from "../src/utils/metrics.js";
 import { distance } from "../src/utils/VectorUtils.js";
 import { markdownTable, mean, publish } from "./report.js";
 import { seededRandom } from "./seededRandom.js";
 
 const WORLD = { width: 1400, height: 800 };
 const CENTER = { x: WORLD.width / 2, y: WORLD.height / 2 };
-const BOIDS = 200;
+const BOIDS = 850;
 const RUNS = 30;
 const WARM_UP_STEPS = 2000;
 const MEASURED_STEPS = 1000;
@@ -15,7 +16,7 @@ const STEPS_BETWEEN_SAMPLES = 20;
 const FIELD_STRENGTH = 50;
 const NEAR_FIELD = 150;
 
-const BONFERRONI_T_11_INTERVALS_29_DF = 3.076;
+const BONFERRONI_T_18_INTERVALS_29_DF = 3.269;
 
 const CONDITIONS = {
   "All three rules": () => {},
@@ -38,32 +39,36 @@ const CONDITIONS = {
 const [BASELINE] = Object.keys(CONDITIONS);
 
 const METRICS = {
-  polarization: { label: "Polarization", decimals: 2, measure: polarization },
-  nearestNeighbor: { label: "Nearest neighbor (px)", decimals: 1, measure: nearestNeighbor },
-  neighbors: { label: "Boids within 120 px", decimals: 1, measure: neighborsInRange },
+  flocks: { label: "Flocks", decimals: 1, measure: (simulation) => findFlocks(simulation).length },
+  orderWithin: { label: "Order within a flock", decimals: 2, measure: orderWithinFlocks },
+  orderOverall: {
+    label: "Order overall",
+    decimals: 2,
+    measure: ({ agents }) => polarization(agents),
+  },
+  touching: { label: "Boids touching (%)", decimals: 1, measure: shareTouching },
   nearCenter: { label: "Boids near the field (%)", decimals: 1, measure: shareNearCenter },
 };
-const RULE_METRICS = ["polarization", "nearestNeighbor", "neighbors"];
+const RULE_METRICS = ["flocks", "orderWithin", "orderOverall", "touching"];
 const RULE_CONDITIONS = Object.keys(CONDITIONS).slice(0, 4);
+const FIELD_METRICS = ["nearCenter", "flocks", "orderWithin"];
 const FIELD_CONDITIONS = [BASELINE, "With an obstacle", "With a goal"];
 
-function distancesFrom(agent, flock) {
-  return flock
-    .filter((other) => other !== agent)
-    .map((other) => distance(other.position, agent.position));
+function orderWithinFlocks(simulation) {
+  const flocks = findFlocks(simulation);
+  return flocks.length === 0 ? 0 : mean(flocks.map(polarization));
 }
 
-function nearestNeighbor(flock) {
-  return mean(flock.map((agent) => Math.min(...distancesFrom(agent, flock))));
+function shareTouching({ agents, quadtree }) {
+  const touching = agents.filter(
+    ({ position }) => quadtree.query(position, BODY_LENGTH).length > 1,
+  );
+  return (100 * touching.length) / agents.length;
 }
 
-function neighborsInRange(flock) {
-  return mean(flock.map((agent) => distancesFrom(agent, flock).filter((d) => d <= 120).length));
-}
-
-function shareNearCenter(flock) {
-  const near = flock.filter(({ position }) => distance(position, CENTER) <= NEAR_FIELD);
-  return (100 * near.length) / flock.length;
+function shareNearCenter({ agents }) {
+  const near = agents.filter(({ position }) => distance(position, CENTER) <= NEAR_FIELD);
+  return (100 * near.length) / agents.length;
 }
 
 function run(applyCondition, seed) {
@@ -77,7 +82,7 @@ function run(applyCondition, seed) {
   for (let step = 1; step <= MEASURED_STEPS; step++) {
     simulation.update();
     if (step % STEPS_BETWEEN_SAMPLES === 0) {
-      samples.push(mapValues(METRICS, ({ measure }) => measure(simulation.flock)));
+      samples.push(mapValues(METRICS, ({ measure }) => measure(simulation)));
     }
   }
   return mapValues(METRICS, (_, name) => mean(samples.map((sample) => sample[name])));
@@ -91,7 +96,7 @@ function compare(runs, baselineRuns, metric) {
   return {
     mean: mean(runs.map((result) => result[metric])),
     difference,
-    margin: BONFERRONI_T_11_INTERVALS_29_DF * Math.sqrt(variance / differences.length),
+    margin: BONFERRONI_T_18_INTERVALS_29_DF * Math.sqrt(variance / differences.length),
   };
 }
 
@@ -116,7 +121,7 @@ function cell({ mean, difference, margin }, { decimals }, condition) {
 }
 
 export const rulesTable = (results) => table(results, RULE_CONDITIONS, RULE_METRICS);
-export const fieldsTable = (results) => table(results, FIELD_CONDITIONS, ["nearCenter"]);
+export const fieldsTable = (results) => table(results, FIELD_CONDITIONS, FIELD_METRICS);
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const seeds = Array.from({ length: RUNS }, (_, i) => i + 1);
@@ -125,7 +130,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     mapValues(METRICS, (_, metric) => compare(conditionRuns, runs[BASELINE], metric)),
   );
   publish("rules", pick(results, RULE_CONDITIONS, RULE_METRICS), rulesTable(results));
-  publish("fields", pick(results, FIELD_CONDITIONS, ["nearCenter"]), fieldsTable(results));
+  publish("fields", pick(results, FIELD_CONDITIONS, FIELD_METRICS), fieldsTable(results));
 }
 
 function pick(results, conditions, metrics) {

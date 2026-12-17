@@ -1,0 +1,53 @@
+{
+  "All three rules": {
+    "nearCenter": {
+      "mean": 5.422196078431374,
+      "difference": 0,
+      "margin": 0
+    },
+    "flocks": {
+      "mean": 23.15733333333333,
+      "difference": 0,
+      "margin": 0
+    },
+    "orderWithin": {
+      "mean": 0.8676089004408544,
+      "difference": 0,
+      "margin": 0
+    }
+  },
+  "With an obstacle": {
+    "nearCenter": {
+      "mean": 2.594666666666667,
+      "difference": -2.827529411764706,
+      "margin": 0.7704902116348677
+    },
+    "flocks": {
+      "mean": 24.874666666666666,
+      "difference": 1.717333333333334,
+      "margin": 1.8301534322721924
+    },
+    "orderWithin": {
+      "mean": 0.8311022503894069,
+      "difference": -0.03650665005144752,
+      "margin": 0.024273302312597497
+    }
+  },
+  "With a goal": {
+    "nearCenter": {
+      "mean": 13.671137254901957,
+      "difference": 8.248941176470588,
+      "margin": 1.5698255005689044
+    },
+    "flocks": {
+      "mean": 25.540666666666667,
+      "difference": 2.3833333333333333,
+      "margin": 1.7891354549032334
+    },
+    "orderWithin": {
+      "mean": 0.8148332469358286,
+      "difference": -0.052775653505025506,
+      "margin": 0.02720217172285525
+    }
+  }
+}
