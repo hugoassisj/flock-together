@@ -12,6 +12,10 @@
   --primary: #4f46e5;
   --primary-hover: #4338ca;
   --primary-foreground: #ffffff;
+  --sync: #b35c00;
+  --paused: #a84a06;
+  --paused-hover: #8f3e04;
+  --paused-foreground: #ffffff;
   --destructive: #b91c1c;
   --destructive-muted: #fef2f2;
   --grid: #dcdce1;
@@ -31,6 +35,10 @@
   --primary: #818cf8;
   --primary-hover: #a5b4fc;
   --primary-foreground: #12122b;
+  --sync: #f0a020;
+  --paused: #fbbf24;
+  --paused-hover: #fcd34d;
+  --paused-foreground: #241803;
   --destructive: #fca5a5;
   --destructive-muted: #3a1518;
   --grid: #222226;
@@ -184,7 +192,7 @@ button.icon {
   padding: 0;
 }
 
-button.icon:hover,
+button.icon:not(.primary):hover,
 button.outline:hover {
   background: var(--muted);
 }
@@ -200,6 +208,15 @@ button.primary {
 
 button.primary:hover {
   background: var(--primary-hover);
+}
+
+button.secondary {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+button.secondary:hover {
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
 }
 
 button.destructive {
@@ -221,6 +238,35 @@ button.destructive:hover {
 
 #panel footer button {
   padding: 0 0.5rem;
+}
+
+#pause {
+  margin-right: 0.25rem;
+}
+
+#pause .lucide {
+  fill: currentcolor;
+}
+
+body.paused #pause {
+  color: var(--paused-foreground);
+  background: var(--paused);
+}
+
+body.paused #pause:hover {
+  background: var(--paused-hover);
+}
+
+body.paused canvas {
+  opacity: 0.55;
+}
+
+body.paused #stage::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  border: 4px solid var(--paused);
+  pointer-events: none;
 }
 
 body.paused #pause .lucide-pause,
@@ -462,13 +508,13 @@ info-hint .lucide {
 #stats {
   top: 1rem;
   right: 1rem;
-  width: 16rem;
+  width: 18rem;
   padding: 0.75rem 1rem;
 }
 
 dl {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
 }
 
 dl div {
@@ -492,19 +538,41 @@ dd {
   font-variant-numeric: tabular-nums;
 }
 
+.flocks {
+  --series: var(--primary);
+  --dash: none;
+}
+
+.sync {
+  --series: var(--sync);
+  --dash: 4 3;
+}
+
+.series::after {
+  content: "";
+  width: 1.5rem;
+  margin-top: 0.125rem;
+  border-top: 2px solid var(--series);
+}
+
+.series.sync::after {
+  border-top-style: dashed;
+}
+
 #stats > svg {
   display: block;
   width: 100%;
-  height: 2.5rem;
+  height: 3.5rem;
   margin-top: 0.75rem;
   background: var(--muted);
   border-radius: 0.25rem;
 }
 
-#stats polyline {
+polyline {
   fill: none;
-  stroke: var(--primary);
+  stroke: var(--series);
   stroke-width: 2;
+  stroke-dasharray: var(--dash);
 }
 
 .caption {
@@ -524,6 +592,15 @@ dd {
   text-align: center;
   text-wrap: balance;
   pointer-events: none;
+}
+
+#status[data-state="paused"] {
+  padding: 0.625rem 1.5rem;
+  color: var(--paused-foreground);
+  background: var(--paused);
+  border-color: transparent;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 #status.error {
@@ -548,7 +625,8 @@ dd {
   }
 
   #stats > svg,
-  .caption {
+  .caption,
+  .series::after {
     display: none;
   }
 

@@ -6,7 +6,7 @@ import { applyRuleColors, currentTheme, toggleTheme } from "../ui/theme.js";
 const TOOL_KEYS = { a: "agent", q: "obstacle", w: "goal" };
 const MESSAGES = {
   empty: "No boids yet. Click anywhere or add some from the panel.",
-  paused: "Paused. Press play to continue.",
+  paused: "Paused",
 };
 
 const byId = (id) => document.getElementById(id);
@@ -45,19 +45,20 @@ export class UIController {
     };
   }
 
-  render(fps) {
-    this.#stats.render(this.#simulation, fps);
+  render(readings) {
+    this.#stats.render(this.#simulation, readings);
     this.#fieldList.render(this.#simulation.fields);
     this.#renderStatus();
   }
 
   #renderStatus() {
-    const { flock, isPaused } = this.#simulation;
-    const state = (flock.length === 0 && "empty") || (isPaused && "paused");
+    const { agents, isPaused } = this.#simulation;
+    const state = (agents.length === 0 && "empty") || (isPaused && "paused");
     const message = state ? MESSAGES[state] : "";
     const status = byId("status");
     if (status.textContent === message) return;
     status.textContent = message;
+    status.dataset.state = state || "";
     status.hidden = !state;
   }
 
@@ -141,9 +142,9 @@ export class UIController {
 
   #togglePause() {
     const isPaused = !this.#simulation.isPaused;
-    const action = isPaused ? "Resume" : "Pause";
     this.#simulation.isPaused = isPaused;
     document.body.classList.toggle("paused", isPaused);
+    const action = isPaused ? "Resume" : "Pause";
     byId("pause").ariaLabel = action;
     byId("pause").title = `${action} (Space)`;
   }

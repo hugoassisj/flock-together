@@ -1,20 +1,30 @@
+export const BODY_LENGTH = 11;
+
 export const AGENT_DEFAULTS = {
-  MAX_VELOCITY: 9,
-  MIN_VELOCITY: 2,
-  MAX_FORCE: 0.15,
+  MAX_VELOCITY: 2.5,
+  MIN_VELOCITY: 1.5,
+  MAX_FORCE: 0.1,
 
-  ALIGNMENT_WEIGHT: 0.65,
-  COHESION_WEIGHT: 0.35,
-  SEPARATION_WEIGHT: 3.2,
+  ALIGNMENT_WEIGHT: 0.3,
+  COHESION_WEIGHT: 0.5,
+  SEPARATION_WEIGHT: 5,
 
-  ALIGNMENT_RADIUS: 120,
-  COHESION_RADIUS: 120,
-  SEPARATION_RADIUS: 50,
+  ALIGNMENT_RADIUS: 24,
+  COHESION_RADIUS: 40,
+  SEPARATION_RADIUS: 18,
 
-  FIELD_OF_VIEW: 180,
+  FIELD_OF_VIEW: 270,
 };
 
-export const INITIAL_AGENT_COUNT = 150;
+export const INITIAL_AGENTS = {
+  MAX: 850,
+  PIXELS_PER_AGENT: 1100,
+};
+
+export const FLOCK = {
+  MIN_SIZE: 5,
+  MAX_GAP: 24,
+};
 
 export const WRAP_MARGIN = 30;
 
@@ -24,13 +34,28 @@ export const QUADTREE = {
 };
 
 export const FIELD_TYPES = {
-  obstacle: { direction: -1, radius: 200, softening: 0 },
-  goal: { direction: 1, radius: 1200, softening: 500 },
+  obstacle: {
+    radius: 160,
+    pull: (strength, closeness) => -0.003 * strength * closeness,
+  },
+  goal: {
+    radius: 300,
+    pull: (strength, closeness) => 0.0016 * strength * closeness * (1 - closeness),
+  },
 };
 
 export const THEMES = {
   dark: {
-    headings: ["#f0a020", "#f0e442", "#56b4e9", "#df8fbc"],
+    flocks: [
+      "#35b2fc",
+      "#e31705",
+      "#adfe34",
+      "#9a35d2",
+      "#efa970",
+      "#168f70",
+      "#7ef8fe",
+      "#ff4fb2",
+    ],
     alignment: "#56b4e9",
     cohesion: "#1fc498",
     separation: "#f07b2e",
@@ -40,7 +65,16 @@ export const THEMES = {
     onField: "#09090b",
   },
   light: {
-    headings: ["#b35c00", "#7d6b00", "#0072b2", "#a83f7f"],
+    flocks: [
+      "#498cd5",
+      "#ea2413",
+      "#7b0b85",
+      "#04844d",
+      "#ef41aa",
+      "#0332c7",
+      "#852a0f",
+      "#844bee",
+    ],
     alignment: "#0072b2",
     cohesion: "#007a59",
     separation: "#c04f00",

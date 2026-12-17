@@ -28,8 +28,8 @@ function contrast(a, b) {
 
 for (const [theme, colors] of Object.entries(THEMES)) {
   test(`${theme} canvas colors reach the 3:1 contrast WCAG asks of graphics`, () => {
-    const { onField, headings, ...named } = colors;
-    for (const color of [...headings, ...Object.values(named)]) {
+    const { onField, flocks, ...named } = colors;
+    for (const color of [...flocks, ...Object.values(named)]) {
       assert.ok(contrast(color, cssColor(theme, "background")) >= 3, color);
     }
     assert.ok(contrast(onField, named.obstacle) >= 3);
@@ -41,6 +41,7 @@ for (const [theme, colors] of Object.entries(THEMES)) {
       ["muted-foreground", "background"],
       ["muted-foreground", "muted"],
       ["primary-foreground", "primary"],
+      ["paused-foreground", "paused"],
       ["destructive", "destructive-muted"],
     ];
     for (const [text, surface] of pairs) {

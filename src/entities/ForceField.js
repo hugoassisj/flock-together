@@ -14,13 +14,17 @@ export class ForceField {
     return SMALLEST_MARKER + this.strength / 10;
   }
 
+  get radius() {
+    return FIELD_TYPES[this.type].radius;
+  }
+
   applyTo(agent) {
-    const { direction, radius, softening } = FIELD_TYPES[this.type];
     const offset = subtract(this.position, agent.position);
     const distance = magnitude(offset);
-    if (distance === 0 || distance > radius) return;
+    if (distance === 0 || distance > this.radius) return;
 
-    const force = (direction * this.strength) / Math.max(distance, softening);
-    agent.applyForce(setMagnitude(offset, force));
+    const closeness = 1 - distance / this.radius;
+    const pull = FIELD_TYPES[this.type].pull(this.strength, closeness);
+    agent.applyForce(setMagnitude(offset, pull));
   }
 }

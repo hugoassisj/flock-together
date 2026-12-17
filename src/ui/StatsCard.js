@@ -1,38 +1,54 @@
 import { polarization } from "../utils/metrics.js";
+import { Sparkline } from "./Sparkline.js";
 
-const REFRESH_MS = 250;
-const SAMPLES = 120;
+const SAMPLE_MS = 100;
+const SAMPLES_PER_TEXT_UPDATE = 4;
 
 export class StatsCard {
-  #count;
-  #fps;
-  #sync;
-  #chart;
-  #history = [];
-  #lastRefresh = 0;
+  #element;
+  #flocksLine;
+  #syncLine;
+  #flightTime = 0;
+  #lastFrame = performance.now();
+  #sinceSample = SAMPLE_MS;
+  #sampleCount = 0;
 
   constructor(element) {
-    this.#count = element.querySelector("[data-stat=count]");
-    this.#fps = element.querySelector("[data-stat=fps]");
-    this.#sync = element.querySelector("[data-stat=sync]");
-    this.#chart = element.querySelector("polyline");
+    this.#element = element;
+    this.#flocksLine = new Sparkline(element.querySelector("polyline.flocks"));
+    this.#syncLine = new Sparkline(element.querySelector("polyline.sync"), { max: 1 });
   }
 
-  render({ flock, isPaused }, fps) {
+  render(simulation, readings) {
     const now = performance.now();
-    if (now - this.#lastRefresh < REFRESH_MS) return;
-    this.#lastRefresh = now;
+    const elapsed = now - this.#lastFrame;
+    this.#lastFrame = now;
+    this.#sinceSample += elapsed;
+    if (!simulation.isPaused) this.#flightTime += elapsed;
 
-    const sync = polarization(flock);
-    this.#count.textContent = flock.length;
-    this.#fps.textContent = Math.round(fps);
-    this.#sync.textContent = `${Math.round(100 * sync)}%`;
-    if (!isPaused) this.#plot(sync);
+    if (this.#sinceSample >= SAMPLE_MS) {
+      this.#sinceSample = 0;
+      this.#sample(simulation, readings);
+    }
+    this.#flocksLine.draw(this.#flightTime);
+    this.#syncLine.draw(this.#flightTime);
   }
 
-  #plot(sync) {
-    this.#history = [...this.#history, sync].slice(-SAMPLES);
-    const points = this.#history.map((value, i) => `${i / (SAMPLES - 1)},${1 - value}`);
-    this.#chart.setAttribute("points", points.join(" "));
+  #sample({ agents, isPaused }, { flockCount, fps }) {
+    const sync = polarization(agents);
+
+    if (!isPaused) {
+      this.#flocksLine.add(flockCount, this.#flightTime);
+      this.#syncLine.add(sync, this.#flightTime);
+    }
+    if (this.#sampleCount++ % SAMPLES_PER_TEXT_UPDATE > 0) return;
+    this.#show("count", agents.length);
+    this.#show("flocks", flockCount);
+    this.#show("sync", `${Math.round(100 * sync)}%`);
+    this.#show("fps", Math.round(fps));
+  }
+
+  #show(stat, value) {
+    this.#element.querySelector(`[data-stat=${stat}]`).textContent = value;
   }
 }

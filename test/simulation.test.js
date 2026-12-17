@@ -4,7 +4,7 @@ import { seededRandom } from "../scripts/seededRandom.js";
 import { SimulationController } from "../src/controllers/SimulationController.js";
 import { Agent } from "../src/entities/Agent.js";
 import { ForceField } from "../src/entities/ForceField.js";
-import { polarization } from "../src/utils/metrics.js";
+import { findFlocks, polarization } from "../src/utils/metrics.js";
 
 function createSimulation({ seed = 1, boids = 100 } = {}) {
   const simulation = new SimulationController({ width: 800, height: 600 }, seededRandom(seed));
@@ -17,7 +17,7 @@ function advance(simulation, steps) {
   return simulation;
 }
 
-const positions = ({ flock }) => flock.map(({ position }) => position);
+const positions = ({ agents }) => agents.map(({ position }) => position);
 
 test("the same seed gives the same flight", () => {
   assert.deepEqual(
@@ -29,7 +29,7 @@ test("the same seed gives the same flight", () => {
 test("the order of the boids does not change the flight", () => {
   const forward = createSimulation();
   const reversed = createSimulation();
-  reversed.flock.reverse();
+  reversed.agents.reverse();
 
   const expected = positions(advance(forward, 10));
   const actual = positions(advance(reversed, 10)).reverse();
@@ -42,7 +42,7 @@ test("the quadtree always holds every boid in the cell where it is drawn", () =>
   const simulation = createSimulation();
   const assertIndexed = () => {
     const stored = simulation.quadtree.leaves.flatMap(({ items }) => items);
-    assert.deepEqual(new Set(stored), new Set(simulation.flock));
+    assert.deepEqual(new Set(stored), new Set(simulation.agents));
     for (const { bounds, items } of simulation.quadtree.leaves) {
       for (const { position } of items) {
         assert.ok(position.x >= bounds.x && position.x <= bounds.x + bounds.width);
@@ -67,16 +67,23 @@ test("a paused simulation stands still", () => {
   assert.deepEqual(positions(advance(simulation, 10)), before);
 });
 
-test("obstacles push with strength over distance and goals pull with a softened force", () => {
-  const forceOf = (type, x) => {
-    const agent = Agent.launch({ x, y: 100 }, 0, 9);
-    new ForceField(type, { x: 100, y: 100 }, 50).applyTo(agent);
-    return agent.acceleration;
-  };
-  assert.deepEqual(forceOf("obstacle", 200), { x: 0.5, y: 0 });
-  assert.deepEqual(forceOf("obstacle", 301), { x: 0, y: 0 });
-  assert.ok(Math.abs(forceOf("goal", 200).x + 0.1) < 1e-12);
-  assert.ok(Math.abs(forceOf("goal", 1100).x + 0.05) < 1e-12);
+function forceFrom(type, distance) {
+  const agent = Agent.launch({ x: 500 + distance, y: 100 }, 0, 2);
+  new ForceField(type, { x: 500, y: 100 }, 50).applyTo(agent);
+  return agent.acceleration.x;
+}
+
+test("an obstacle pushes harder the closer a boid gets and not at all beyond its reach", () => {
+  assert.equal(forceFrom("obstacle", 80), 0.075);
+  assert.equal(forceFrom("obstacle", 160), 0);
+  assert.equal(forceFrom("obstacle", 161), 0);
+});
+
+test("a goal pulls hardest halfway out and fades towards its center and its edge", () => {
+  assert.equal(forceFrom("goal", 150), -0.02);
+  assert.ok(Math.abs(forceFrom("goal", 1)) < 0.001);
+  assert.ok(Math.abs(forceFrom("goal", 299)) < 0.001);
+  assert.equal(forceFrom("goal", 301), 0);
 });
 
 test("a field can be found by its marker and removed on its own", () => {
@@ -100,4 +107,18 @@ test("polarization is 1 for a shared heading and 0 for opposite ones", () => {
   assert.ok(Math.abs(polarization(flying(1, 1, 1)) - 1) < 1e-12);
   assert.ok(polarization(flying(0, Math.PI)) < 1e-12);
   assert.equal(polarization([]), 0);
+});
+
+test("boids form a flock when each is close to another and there are enough of them", () => {
+  const simulation = createSimulation({ boids: 0 });
+  const addRow = (count, gap, y) => {
+    for (let i = 0; i < count; i++) simulation.addAgent({ x: 20 + i * gap, y });
+  };
+  addRow(6, 24, 100);
+  addRow(4, 10, 300);
+  addRow(5, 25, 500);
+  assert.deepEqual(
+    findFlocks(simulation).map((members) => members.length),
+    [6],
+  );
 });

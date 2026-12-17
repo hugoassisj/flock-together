@@ -18,30 +18,30 @@ export class SimulationController {
   update() {
     if (this.isPaused) return;
 
-    for (const agent of this.flock) {
+    for (const agent of this.agents) {
       agent.flock(this.quadtree, this.settings);
       for (const field of this.fields) field.applyTo(agent);
     }
-    for (const agent of this.flock) agent.move(this.settings, this.world);
+    for (const agent of this.agents) agent.move(this.settings, this.world);
     this.quadtree = this.createIndex();
   }
 
   clear() {
-    this.flock = [];
+    this.agents = [];
     this.fields = [];
     this.quadtree = this.createIndex();
   }
 
   resize({ width, height }) {
     this.world = { width, height };
-    for (const agent of this.flock) agent.wrap(this.world);
+    for (const agent of this.agents) agent.wrap(this.world);
     this.quadtree = this.createIndex();
   }
 
   addAgent(position) {
     const heading = this.#random() * 2 * Math.PI;
     const agent = Agent.launch(position, heading, this.settings.MAX_VELOCITY);
-    this.flock.push(agent);
+    this.agents.push(agent);
     this.quadtree.insert(agent);
   }
 
@@ -74,7 +74,7 @@ export class SimulationController {
       width: width + 2 * WRAP_MARGIN,
       height: height + 2 * WRAP_MARGIN,
     });
-    for (const agent of this.flock) index.insert(agent);
+    for (const agent of this.agents) index.insert(agent);
     return index;
   }
 }

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Boids: an interactive flocking simulation</title>
+    <title>Flock Together: an interactive flocking simulation</title>
     <meta
       name="description"
       content="Three local rules turn a crowd of boids into a flock. Change the rules, place goals and obstacles, and watch the flock respond."
@@ -50,23 +50,28 @@
           <dt>Boids</dt>
           <dd data-stat="count">–</dd>
         </div>
+        <div class="series flocks">
+          <dt>Flocks</dt>
+          <dd data-stat="flocks">–</dd>
+        </div>
+        <div class="series sync">
+          <dt>In sync</dt>
+          <dd data-stat="sync">–</dd>
+        </div>
         <div>
           <dt>FPS</dt>
           <dd data-stat="fps">–</dd>
         </div>
-        <div>
-          <dt>In sync</dt>
-          <dd data-stat="sync">–</dd>
-        </div>
       </dl>
       <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
-        <polyline vector-effect="non-scaling-stroke" />
+        <polyline class="flocks" vector-effect="non-scaling-stroke" />
+        <polyline class="sync" vector-effect="non-scaling-stroke" />
       </svg>
       <p class="caption">
-        In sync, last 30 seconds
+        Last 30 seconds
         <info-hint
-          data-about="In sync"
-          data-text="100% means every boid flies in the same direction. Random directions give a value near 0%."
+          data-about="The chart"
+          data-text="Flocks counts the groups of at least 5 boids flying close together. In sync is 100% when every boid on screen flies the same way. Each line has its own scale."
         ></info-hint>
       </p>
     </section>
@@ -74,8 +79,8 @@
     <aside id="panel" class="card" aria-label="Controls">
       <header>
         <i data-lucide="bird"></i>
-        <h1>Boids</h1>
-        <button id="pause" class="icon" type="button" aria-label="Pause" title="Pause (Space)">
+        <h1>Flock Together</h1>
+        <button id="pause" class="icon primary" type="button" aria-label="Pause" title="Pause (Space)">
           <i data-lucide="pause"></i>
           <i data-lucide="play"></i>
         </button>
@@ -122,7 +127,7 @@
           <slider-field
             id="strength"
             data-label="Strength"
-            data-hint="How hard the goal pulls or the obstacle pushes. Boids feel it less the farther away they are."
+            data-hint="How hard the goal pulls or the obstacle pushes. Only boids inside the colored circle feel it."
             data-min="10"
             data-max="100"
             data-value="50"
@@ -138,7 +143,7 @@
             <h2>Flock</h2>
             <info-hint
               data-about="The flock"
-              data-text="A boid's color shows the direction it flies, so a flock in sync shares one color. Its tail grows with its speed."
+              data-text="Each flock has its own color. When two flocks meet, the larger one's color spreads through the other. A part that breaks away soon takes a new color. Gray boids have not joined a flock yet."
             ></info-hint>
           </div>
           <slider-field
@@ -149,7 +154,7 @@
             data-step="10"
             data-value="100"
           ></slider-field>
-          <button id="populate" class="primary" type="button">
+          <button id="populate" class="secondary" type="button">
             <i data-lucide="plus"></i>Add boids
           </button>
         </section>
@@ -184,9 +189,9 @@
             data-setting="SEPARATION_WEIGHT"
             data-rule="separation"
             data-label="Separation"
-            data-hint="Move away from neighbors that are too close."
+            data-hint="Move away from neighbors that are too close. The smaller the gap between two bodies, the harder the push."
             data-min="0"
-            data-max="5"
+            data-max="10"
             data-step="0.05"
           ></slider-field>
         </section>
@@ -207,7 +212,7 @@
             <label for="show-quadtree">Quadtree</label>
             <info-hint
               data-about="Quadtree"
-              data-text="Crowded areas are split until no cell holds more than 8 boids. A boid then checks only the cells around it instead of the whole flock."
+              data-text="Crowded areas are split until no cell holds more than 8 boids. A boid then checks only the cells around it instead of every other boid."
             ></info-hint>
             <input id="show-quadtree" type="checkbox" />
           </div>
@@ -221,15 +226,15 @@
             data-setting="MAX_VELOCITY"
             data-label="Top speed"
             data-min="1"
-            data-max="15"
+            data-max="10"
             data-step="0.5"
           ></slider-field>
           <slider-field
             data-setting="MAX_FORCE"
             data-label="Agility"
-            data-hint="The largest change of course one rule can ask for in a single step."
+            data-hint="How sharply a boid can change course."
             data-min="0"
-            data-max="1"
+            data-max="0.5"
             data-step="0.01"
           ></slider-field>
           <slider-field
@@ -248,8 +253,8 @@
             data-hint="How far away a neighbor can be and still count for alignment."
             data-unit=" px"
             data-min="0"
-            data-max="400"
-            data-step="5"
+            data-max="150"
+            data-step="1"
           ></slider-field>
           <slider-field
             data-setting="COHESION_RADIUS"
@@ -258,8 +263,8 @@
             data-hint="How far away a neighbor can be and still count for cohesion."
             data-unit=" px"
             data-min="0"
-            data-max="400"
-            data-step="5"
+            data-max="150"
+            data-step="1"
           ></slider-field>
           <slider-field
             data-setting="SEPARATION_RADIUS"
@@ -267,9 +272,9 @@
             data-label="Separation range"
             data-hint="How close a neighbor must be to push the boid away."
             data-unit=" px"
-            data-min="0"
-            data-max="400"
-            data-step="5"
+            data-min="15"
+            data-max="150"
+            data-step="1"
           ></slider-field>
         </details>
       </div>

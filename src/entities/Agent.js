@@ -1,4 +1,4 @@
-import { WRAP_MARGIN } from "../config/SimulationConfig.js";
+import { BODY_LENGTH, WRAP_MARGIN } from "../config/SimulationConfig.js";
 import {
   add,
   dot,
@@ -55,13 +55,14 @@ export class Agent {
       if (distance <= settings.ALIGNMENT_RADIUS) alignment = add(alignment, agent.velocity);
       if (distance <= settings.COHESION_RADIUS) cohesion = add(cohesion, offset);
       if (distance <= settings.SEPARATION_RADIUS) {
-        separation = add(separation, scale(offset, -1 / distance ** 2));
+        const pressure = crowding(distance, settings.SEPARATION_RADIUS);
+        separation = add(separation, scale(offset, -pressure / distance));
       }
     }
 
     this.#steerTowards(alignment, settings.ALIGNMENT_WEIGHT, settings);
     this.#steerTowards(cohesion, settings.COHESION_WEIGHT, settings);
-    this.#steerTowards(separation, settings.SEPARATION_WEIGHT, settings);
+    this.applyForce(scale(separation, settings.SEPARATION_WEIGHT * settings.MAX_FORCE));
   }
 
   applyForce(force) {
@@ -98,6 +99,10 @@ export class Agent {
   static launch(position, heading, speed) {
     return new Agent(position, fromAngle(heading, speed));
   }
+}
+
+function crowding(distance, range) {
+  return (range - distance) / (range - BODY_LENGTH);
 }
 
 function wrapCoordinate(value, size) {
